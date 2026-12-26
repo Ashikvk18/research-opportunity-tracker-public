@@ -1,3 +1,10 @@
+"""Base class for all scrapers.
+
+Subclass and implement `scrape()`; the base class handles HTTP fetching,
+HTML parsing helpers, URL normalization, dedup/upsert by URL, and error
+logging so each source only contains its parsing logic.
+"""
+
 import logging
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
@@ -14,10 +21,13 @@ logger = logging.getLogger(__name__)
 
 
 class BaseScraper(ABC):
+    """Abstract scraper. Set `name` and `base_url` in subclasses."""
+
     name: str = "base"
     base_url: str = ""
 
     def __init__(self, db: Session):
+        """Store the DB session and create a polite httpx client."""
         self.db = db
         self.client = httpx.Client(
             timeout=30.0,
@@ -35,19 +45,23 @@ class BaseScraper(ABC):
         """Return a list of opportunity dictionaries."""
 
     def fetch(self, url: str) -> str:
+        """GET a URL and return its body text; raises on HTTP errors."""
         response = self.client.get(url)
         response.raise_for_status()
         return response.text
 
     def parse(self, html: str) -> BeautifulSoup:
+        """Parse HTML into a BeautifulSoup tree using lxml."""
         return BeautifulSoup(html, "lxml")
 
     def absolute_url(self, url: str) -> str:
+        """Resolve a possibly-relative URL against this scraper's base_url."""
         if not url:
             return ""
         return urljoin(self.base_url, url)
 
     def normalize(self, item: dict[str, Any]) -> dict[str, Any]:
+        """Fill in defaults: absolute URL, source name, and status."""
         item = dict(item)
         if "url" in item:
             item["url"] = self.absolute_url(item["url"])
@@ -56,6 +70,11 @@ class BaseScraper(ABC):
         return item
 
     def upsert(self, item: dict[str, Any]) -> Opportunity:
+        """Insert or update an opportunity keyed by its unique URL.
+
+        Existing rows get non-null fields overwritten and `last_seen` bumped;
+        new rows are created with status "new".
+        """
         url = item.get("url")
         if not url:
             raise ValueError("Opportunity missing url")
@@ -77,6 +96,7 @@ class BaseScraper(ABC):
         return opp
 
     def run(self) -> list[Opportunity]:
+        """Scrape, normalize, and upsert every item; bad items are logged and skipped."""
         items = self.scrape()
         results = []
         for item in items:
@@ -89,4 +109,5 @@ class BaseScraper(ABC):
         return results
 
     def close(self):
+        """Release the underlying HTTP client's connections."""
         self.client.close()
