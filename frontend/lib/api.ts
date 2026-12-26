@@ -1,5 +1,7 @@
+/** Base URL of the FastAPI backend; override with NEXT_PUBLIC_API_URL. */
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
+/** A research opportunity as returned by GET /opportunities endpoints. */
 export interface Opportunity {
   id: number
   title: string
@@ -20,6 +22,7 @@ export interface Opportunity {
   last_seen?: string
 }
 
+/** Query parameters accepted by GET /opportunities/. Empty values are omitted. */
 export interface OpportunityFilters {
   program_type?: string
   visa_friendly?: boolean
@@ -32,6 +35,7 @@ export interface OpportunityFilters {
   limit?: number
 }
 
+/** Fetch opportunities matching the given filters (no-store: always fresh). */
 export async function fetchOpportunities(
   filters: OpportunityFilters = {}
 ): Promise<Opportunity[]> {
@@ -50,6 +54,7 @@ export async function fetchOpportunities(
   return res.json()
 }
 
+/** Fetch a single opportunity by id for the detail page. */
 export async function fetchOpportunity(id: number): Promise<Opportunity> {
   const res = await fetch(`${API_URL}/opportunities/${id}`, { cache: 'no-store' })
   if (!res.ok) {
@@ -58,12 +63,14 @@ export async function fetchOpportunity(id: number): Promise<Opportunity> {
   return res.json()
 }
 
+/** Aggregate counts returned by GET /opportunities/stats/summary. */
 export interface OpportunityStats {
   total: number
   visa_friendly: number
   with_deadline: number
 }
 
+/** Fetch headline stats for the chips above the opportunities grid. */
 export async function fetchStats(): Promise<OpportunityStats> {
   const res = await fetch(`${API_URL}/opportunities/stats/summary`, {
     cache: 'no-store',
@@ -74,6 +81,7 @@ export async function fetchStats(): Promise<OpportunityStats> {
   return res.json()
 }
 
+/** Trigger all scrapers via POST /scrape/run; returns per-scraper counts. */
 export async function runScrapers(): Promise<Record<string, number | string>> {
   const res = await fetch(`${API_URL}/scrape/run`, { method: 'POST' })
   if (!res.ok) {
