@@ -18,6 +18,7 @@ export default function Filters({ onChange }: FiltersProps) {
   const [deadlineBefore, setDeadlineBefore] = useState('')
   const [deadlineAfter, setDeadlineAfter] = useState('')
   const [status, setStatus] = useState('')
+  const [includeExpired, setIncludeExpired] = useState(false)
 
   const apply = () => {
     onChange({
@@ -28,6 +29,7 @@ export default function Filters({ onChange }: FiltersProps) {
       deadline_before: deadlineBefore || undefined,
       deadline_after: deadlineAfter || undefined,
       status: status || undefined,
+      include_expired: includeExpired || undefined,
     })
   }
 
@@ -87,6 +89,15 @@ export default function Filters({ onChange }: FiltersProps) {
         <option value="updated">Updated</option>
         <option value="closed">Closed</option>
       </select>
+      <label className="flex items-center gap-2 text-sm text-gray-700">
+        <input
+          type="checkbox"
+          checked={includeExpired}
+          onChange={(e) => setIncludeExpired(e.target.checked)}
+          className="rounded border-gray-300"
+        />
+        Show expired deadlines
+      </label>
       <button
         onClick={apply}
         className="bg-blue-600 text-white rounded px-4 py-2 text-sm hover:bg-blue-700"
