@@ -89,10 +89,17 @@ def summary(db: Session = Depends(get_db)):
     with_deadline = (
         db.query(func.count(Opportunity.id)).filter(Opportunity.deadline.isnot(None)).scalar() or 0
     )
+    expired = (
+        db.query(func.count(Opportunity.id))
+        .filter(Opportunity.deadline < date.today())
+        .scalar()
+        or 0
+    )
     return {
         "total": total,
         "visa_friendly": visa_friendly,
         "with_deadline": with_deadline,
+        "expired": expired,
     }
 
 
