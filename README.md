@@ -94,3 +94,27 @@ The base class handles fetching, URL normalization, dedup/upsert by URL, and sch
 
 - Programs marked with `*` on the Kalamazoo College page are treated as open to international students.
 - Always respect `robots.txt` and rate limits when adding new sources.
+
+## Code Documentation
+
+Every Python module has a module-level docstring, every public function/method has a docstring, and non-obvious logic has inline comments. Frontend modules use JSDoc/TSDoc comments. File-by-file guide:
+
+| File | Responsibility |
+|------|----------------|
+| `backend/app/main.py` | FastAPI app factory, CORS, router registration, startup lifespan (creates tables + starts scheduler) |
+| `backend/app/config.py` | Environment-driven settings via pydantic-settings |
+| `backend/app/database.py` | SQLAlchemy engine, session factory, `get_db` FastAPI dependency |
+| `backend/app/models.py` | `Opportunity` SQLAlchemy model — single source of truth for the schema |
+| `backend/app/schemas.py` | Pydantic request/response schemas (create/update/read) |
+| `backend/app/routers/opportunities.py` | REST endpoints: filtered list, detail, CRUD, stats summary |
+| `backend/app/routers/scrape.py` | `POST /scrape/run` manual scrape trigger |
+| `backend/app/scrapers/base.py` | `BaseScraper`: fetch → normalize → upsert-by-URL → scheduled run |
+| `backend/app/scrapers/kzoo_summer.py` | Parses Kalamazoo College's summer opportunities tables (`*` = intl-friendly) |
+| `backend/app/scrapers/reufinder.py` | Parses REU Finder's international-students page (deadlines, citizenship) |
+| `backend/app/scrapers/github_intl_research.py` | Parses a curated GitHub README's markdown tables |
+| `backend/app/scheduler.py` | APScheduler job that runs all scrapers on an interval |
+| `frontend/lib/api.ts` | Typed API client + `Opportunity`/`OpportunityFilters`/`OpportunityStats` types |
+| `frontend/components/Filters.tsx` | Filter form (search, type, visa, funding, deadlines, status) |
+| `frontend/components/OpportunityCard.tsx` | Card rendering one opportunity |
+| `frontend/app/page.tsx` | Main page: stats chips, filters, paginated grid, refresh button |
+| `frontend/app/opportunities/[id]/page.tsx` | Server-rendered detail page for one opportunity |
