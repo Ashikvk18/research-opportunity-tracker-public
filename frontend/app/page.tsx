@@ -1,5 +1,7 @@
 'use client'
 
+/** Main page: stats chips, filters, paginated opportunity grid, refresh button. */
+
 import { useEffect, useState } from 'react'
 import {
   fetchOpportunities,
@@ -12,6 +14,7 @@ import {
 import Filters from '@/components/Filters'
 import OpportunityCard from '@/components/OpportunityCard'
 
+/** Number of opportunities fetched per page / per "Load more" click. */
 const PAGE_SIZE = 50
 
 export default function Home() {
