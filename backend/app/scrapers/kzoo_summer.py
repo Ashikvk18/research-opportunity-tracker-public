@@ -1,3 +1,5 @@
+"""Scraper for Kalamazoo College's computer science summer opportunities page."""
+
 import re
 from typing import Any
 from urllib.parse import urljoin
@@ -15,6 +17,7 @@ class KalamazooSummerScraper(BaseScraper):
     base_url = "https://computerscience.kzoo.edu/summer/"
 
     def scrape(self) -> list[dict[str, Any]]:
+        """Parse every table cell that contains a link into an opportunity."""
         html = self.fetch(self.base_url)
         soup = self.parse(html)
         opportunities = []
@@ -36,6 +39,10 @@ class KalamazooSummerScraper(BaseScraper):
 
                     description = cell_text
 
+                    # Try to recover the institution name from the text around
+                    # the link. If what remains looks like a description
+                    # (long, lowercase, or containing program keywords) rather
+                    # than an org name, fall back to the link text itself.
                     remainder = cell_text.replace(title, "", 1)
                     remainder = remainder.strip(" –-*")
                     remainder = re.split(r"[.!?]", remainder)[0].strip(" –-*")
@@ -58,6 +65,7 @@ class KalamazooSummerScraper(BaseScraper):
                     if len(organization) > 120:
                         organization = organization[:117] + "..."
 
+                    # The page marks international-friendly programs with "*".
                     visa = (
                         "Open to international students"
                         if "*" in cell_text
@@ -77,6 +85,7 @@ class KalamazooSummerScraper(BaseScraper):
                         }
                     )
 
+        # A single program can appear in multiple table cells; dedupe by URL.
         seen = set()
         unique = []
         for opp in opportunities:
