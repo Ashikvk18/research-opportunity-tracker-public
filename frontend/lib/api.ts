@@ -31,6 +31,7 @@ export interface OpportunityFilters {
   deadline_after?: string
   search?: string
   status?: string
+  include_expired?: boolean
   skip?: number
   limit?: number
 }
