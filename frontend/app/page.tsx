@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import {
   fetchOpportunities,
   fetchStats,
+  runScrapers,
   Opportunity,
   OpportunityFilters,
   OpportunityStats,
@@ -18,6 +19,7 @@ export default function Home() {
   const [stats, setStats] = useState<OpportunityStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [scraping, setScraping] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<OpportunityFilters>({})
   const [limit, setLimit] = useState(PAGE_SIZE)
@@ -50,12 +52,41 @@ export default function Home() {
       .finally(() => setLoadingMore(false))
   }
 
+  const refresh = async () => {
+    setScraping(true)
+    setError(null)
+    try {
+      await runScrapers()
+      const [opps, s] = await Promise.all([
+        fetchOpportunities({ ...filters, limit }),
+        fetchStats(),
+      ])
+      setOpportunities(opps)
+      setStats(s)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Refresh failed')
+    } finally {
+      setScraping(false)
+    }
+  }
+
   return (
     <main className="max-w-6xl mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-4">Research Opportunities</h1>
-      <p className="text-gray-600 mb-4">
-        Real-time research opportunities for international CS students in the USA.
-      </p>
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h1 className="text-3xl font-bold">Research Opportunities</h1>
+          <p className="text-gray-600">
+            Real-time research opportunities for international CS students in the USA.
+          </p>
+        </div>
+        <button
+          onClick={refresh}
+          disabled={scraping}
+          className="bg-gray-800 text-white px-4 py-2 rounded text-sm hover:bg-gray-900 disabled:opacity-50"
+        >
+          {scraping ? 'Scraping...' : 'Refresh data'}
+        </button>
+      </div>
 
       {stats && (
         <div className="mb-4 flex flex-wrap gap-3 text-sm">
