@@ -1,3 +1,10 @@
+"""FastAPI application entrypoint.
+
+Wires together the database engine, routers, CORS middleware, and the
+scraping scheduler. The app lifespan creates tables on startup and starts
+the periodic scrape job.
+"""
+
 import logging
 from contextlib import asynccontextmanager
 
@@ -14,6 +21,7 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Create database tables and start the scrape scheduler on startup."""
     Base.metadata.create_all(bind=engine)
     start_scheduler()
     yield
@@ -35,4 +43,5 @@ app.include_router(scrape.router)
 
 @app.get("/health")
 def health():
+    """Liveness probe used by monitors and the CI smoke checks."""
     return {"status": "ok"}
