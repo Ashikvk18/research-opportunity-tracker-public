@@ -34,11 +34,29 @@ class KalamazooSummerScraper(BaseScraper):
                     if not title:
                         continue
 
-                    org_text = cell_text.replace(title, "", 1).strip(" –-")
-                    org_text = re.split(r"[.!?]", org_text)[0].strip()
-                    if len(org_text) > 120:
-                        org_text = org_text[:117] + "..."
-                    organization = org_text or title
+                    description = cell_text
+
+                    remainder = cell_text.replace(title, "", 1)
+                    remainder = remainder.strip(" –-*")
+                    remainder = re.split(r"[.!?]", remainder)[0].strip(" –-*")
+
+                    descriptive_words = (
+                        "summer",
+                        "research",
+                        "internship",
+                        "program",
+                        "opportunity",
+                        "experience",
+                    )
+                    looks_descriptive = (
+                        not remainder
+                        or len(remainder) > 60
+                        or remainder[0].islower()
+                        or any(word in remainder.lower() for word in descriptive_words)
+                    )
+                    organization = title if looks_descriptive else remainder
+                    if len(organization) > 120:
+                        organization = organization[:117] + "..."
 
                     visa = (
                         "Open to international students"
@@ -52,6 +70,7 @@ class KalamazooSummerScraper(BaseScraper):
                             "organization": organization,
                             "program_type": "Summer Research/REU",
                             "visa_eligibility": visa,
+                            "description": description,
                             "url": urljoin(self.base_url, link["href"]),
                             "source": self.name,
                             "raw_html": cell.prettify(),
