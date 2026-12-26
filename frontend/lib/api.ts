@@ -49,3 +49,11 @@ export async function fetchOpportunities(
   }
   return res.json()
 }
+
+export async function fetchOpportunity(id: number): Promise<Opportunity> {
+  const res = await fetch(`${API_URL}/opportunities/${id}`, { cache: 'no-store' })
+  if (!res.ok) {
+    throw new Error('Failed to fetch opportunity')
+  }
+  return res.json()
+}
