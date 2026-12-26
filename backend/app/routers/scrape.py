@@ -1,3 +1,5 @@
+"""Manual scrape-trigger endpoint."""
+
 import logging
 
 from fastapi import APIRouter
@@ -11,6 +13,11 @@ router = APIRouter(prefix="/scrape", tags=["scrape"])
 
 @router.post("/run")
 def run_scrapers_now():
+    """Run every registered scraper once, synchronously.
+
+    Returns a mapping of scraper name -> number of opportunities upserted
+    (or an error string if that scraper failed).
+    """
     db = SessionLocal()
     results = {}
     try:
