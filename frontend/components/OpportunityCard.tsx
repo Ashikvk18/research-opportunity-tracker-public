@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Opportunity } from '@/lib/api'
 
 export default function OpportunityCard({ opp }: { opp: Opportunity }) {
@@ -54,14 +55,19 @@ export default function OpportunityCard({ opp }: { opp: Opportunity }) {
         <p className="mt-2 text-sm text-gray-600 line-clamp-3">{opp.description}</p>
       )}
 
-      <a
-        href={opp.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 inline-block text-sm text-blue-600 hover:underline"
-      >
-        View opportunity →
-      </a>
+      <div className="mt-3 flex gap-4 text-sm">
+        <Link href={`/opportunities/${opp.id}`} className="text-blue-600 hover:underline">
+          Details
+        </Link>
+        <a
+          href={opp.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:underline"
+        >
+          View original →
+        </a>
+      </div>
     </div>
   )
 }
