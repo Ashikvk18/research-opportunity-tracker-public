@@ -73,3 +73,11 @@ export async function fetchStats(): Promise<OpportunityStats> {
   }
   return res.json()
 }
+
+export async function runScrapers(): Promise<Record<string, number | string>> {
+  const res = await fetch(`${API_URL}/scrape/run`, { method: 'POST' })
+  if (!res.ok) {
+    throw new Error('Failed to run scrapers')
+  }
+  return res.json()
+}
