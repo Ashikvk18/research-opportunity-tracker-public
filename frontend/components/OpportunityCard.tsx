@@ -50,6 +50,10 @@ export default function OpportunityCard({ opp }: { opp: Opportunity }) {
         )}
       </div>
 
+      {opp.description && (
+        <p className="mt-2 text-sm text-gray-600 line-clamp-3">{opp.description}</p>
+      )}
+
       <a
         href={opp.url}
         target="_blank"
