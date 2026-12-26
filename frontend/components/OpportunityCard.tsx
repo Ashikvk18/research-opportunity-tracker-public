@@ -1,3 +1,5 @@
+/** Card displaying one opportunity's key fields, visa badge, and links. */
+
 import Link from 'next/link'
 import { Opportunity } from '@/lib/api'
 
