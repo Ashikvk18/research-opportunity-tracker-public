@@ -1,3 +1,5 @@
+"""APScheduler background job that periodically runs all registered scrapers."""
+
 import logging
 from datetime import datetime, timezone
 
@@ -12,6 +14,7 @@ scheduler = BackgroundScheduler()
 
 
 def run_scrapers():
+    """Run every scraper once; each failure is logged without stopping others."""
     db = SessionLocal()
     try:
         for scraper in get_scrapers(db):
@@ -28,6 +31,11 @@ def run_scrapers():
 
 
 def start_scheduler():
+    """Register the interval job and start the background scheduler.
+
+    `next_run_time=now` makes the first scrape happen immediately on startup
+    rather than waiting a full interval.
+    """
     scheduler.add_job(
         run_scrapers,
         "interval",
