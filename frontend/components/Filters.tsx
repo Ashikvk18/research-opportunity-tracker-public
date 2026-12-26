@@ -1,9 +1,12 @@
 'use client'
 
+/** Filter form for the opportunities list; reports changes via `onChange`. */
+
 import { useState } from 'react'
 import { OpportunityFilters } from '@/lib/api'
 
 interface FiltersProps {
+  /** Called with the current filter values when "Apply Filters" is clicked. */
   onChange: (filters: OpportunityFilters) => void
 }
 
