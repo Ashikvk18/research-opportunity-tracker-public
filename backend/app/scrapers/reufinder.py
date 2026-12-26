@@ -1,3 +1,5 @@
+"""Scraper for REU Finder's international-students opportunities page."""
+
 import re
 from datetime import datetime
 from typing import Any, Optional
@@ -21,10 +23,13 @@ class REUFinderIntlScraper(BaseScraper):
     )
 
     def scrape(self) -> list[dict[str, Any]]:
+        """Split the page content on <hr> tags — each block is one program."""
         html = self.fetch(self.base_url)
         soup = self.parse(html)
         content = soup.find("div", class_="entry-content") or soup.body
 
+        # Programs are separated by horizontal rules; group sibling nodes
+        # between consecutive <hr> elements into blocks.
         blocks: list[list[Any]] = []
         current: list[Any] = []
         for el in content.children:
@@ -43,6 +48,8 @@ class REUFinderIntlScraper(BaseScraper):
             opp = self._parse_block(block)
             if not opp:
                 continue
+            # The same program can be listed under multiple categories;
+            # dedupe within this scrape by normalized title.
             key = opp["title"].lower()
             if key in seen_titles:
                 continue
@@ -51,6 +58,7 @@ class REUFinderIntlScraper(BaseScraper):
         return opportunities
 
     def _parse_block(self, block: list[Any]) -> Optional[dict[str, Any]]:
+        """Extract title, apply URL, citizenship, and deadline from one block."""
         from bs4 import BeautifulSoup
 
         block_html = "".join(str(el) for el in block)
@@ -60,6 +68,8 @@ class REUFinderIntlScraper(BaseScraper):
         if len(text) < 80:
             return None
 
+        # Title heuristic: first <strong>/<b> that is not a metadata label
+        # (deadline/citizenship/etc.) and not inside the metadata paragraph.
         bad_keywords = ("deadline", "citizenship", "levels:", "minimum gpa", "apply")
         title = ""
         for tag in frag.find_all(["strong", "b"]):
@@ -110,6 +120,7 @@ class REUFinderIntlScraper(BaseScraper):
         }
 
     def _extract(self, text: str, label: str) -> Optional[str]:
+        """Pull the value after `label` up to the next known label or EOS."""
         lookahead = "|".join(re.escape(l) for l in self.LABELS if l != label)
         pattern = re.escape(label) + r"\s*[:\-–]?\s*(.*?)(?=(?:" + lookahead + r")|$)"
         match = re.search(pattern, text, re.IGNORECASE)
@@ -119,6 +130,7 @@ class REUFinderIntlScraper(BaseScraper):
         return value or None
 
     def _parse_deadline(self, text: Optional[str]):
+        """Best-effort parse of 'Month DD, YYYY' deadline strings to a date."""
         if not text:
             return None
         for fmt in ("%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"):
