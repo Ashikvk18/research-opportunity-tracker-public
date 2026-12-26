@@ -1,3 +1,5 @@
+"""REST endpoints for browsing, filtering, and managing opportunities."""
+
 from datetime import date
 from typing import Optional
 
@@ -25,6 +27,12 @@ def list_opportunities(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
 ):
+    """List opportunities with optional filters.
+
+    `visa_friendly` uses a keyword heuristic on `visa_eligibility`
+    (international / CPT / OPT) since eligibility is free text.
+    Results are ordered by soonest deadline first (nulls last), then newest.
+    """
     query = db.query(Opportunity)
 
     if program_type:
@@ -60,6 +68,7 @@ def list_opportunities(
 
 @router.get("/stats/summary")
 def summary(db: Session = Depends(get_db)):
+    """Aggregate counts shown as chips on the frontend (total/visa/deadline)."""
     total = db.query(func.count(Opportunity.id)).scalar() or 0
     visa_filter = (
         Opportunity.visa_eligibility.ilike("%international%")
@@ -79,6 +88,7 @@ def summary(db: Session = Depends(get_db)):
 
 @router.get("/{opportunity_id}", response_model=OpportunityRead)
 def get_opportunity(opportunity_id: int, db: Session = Depends(get_db)):
+    """Fetch a single opportunity by primary key."""
     opp = db.query(Opportunity).filter(Opportunity.id == opportunity_id).first()
     if not opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
@@ -87,6 +97,7 @@ def get_opportunity(opportunity_id: int, db: Session = Depends(get_db)):
 
 @router.post("/", response_model=OpportunityRead, status_code=201)
 def create_opportunity(opportunity: OpportunityCreate, db: Session = Depends(get_db)):
+    """Manually add an opportunity; rejects duplicate URLs."""
     existing = db.query(Opportunity).filter(Opportunity.url == opportunity.url).first()
     if existing:
         raise HTTPException(status_code=400, detail="Opportunity with this URL already exists")
@@ -99,6 +110,7 @@ def create_opportunity(opportunity: OpportunityCreate, db: Session = Depends(get
 
 @router.patch("/{opportunity_id}", response_model=OpportunityRead)
 def update_opportunity(opportunity_id: int, opportunity: OpportunityUpdate, db: Session = Depends(get_db)):
+    """Partially update an opportunity; only provided fields are changed."""
     db_opp = db.query(Opportunity).filter(Opportunity.id == opportunity_id).first()
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
@@ -111,6 +123,7 @@ def update_opportunity(opportunity_id: int, opportunity: OpportunityUpdate, db: 
 
 @router.delete("/{opportunity_id}", status_code=204)
 def delete_opportunity(opportunity_id: int, db: Session = Depends(get_db)):
+    """Delete an opportunity by primary key."""
     db_opp = db.query(Opportunity).filter(Opportunity.id == opportunity_id).first()
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
