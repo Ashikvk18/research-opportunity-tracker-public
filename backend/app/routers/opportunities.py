@@ -2,7 +2,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import nullslast
+from sqlalchemy import func, nullslast
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -56,6 +56,25 @@ def list_opportunities(
 
     query = query.order_by(nullslast(Opportunity.deadline.asc()), Opportunity.created_at.desc())
     return query.offset(skip).limit(limit).all()
+
+
+@router.get("/stats/summary")
+def summary(db: Session = Depends(get_db)):
+    total = db.query(func.count(Opportunity.id)).scalar() or 0
+    visa_filter = (
+        Opportunity.visa_eligibility.ilike("%international%")
+        | Opportunity.visa_eligibility.ilike("%CPT%")
+        | Opportunity.visa_eligibility.ilike("%OPT%")
+    )
+    visa_friendly = db.query(func.count(Opportunity.id)).filter(visa_filter).scalar() or 0
+    with_deadline = (
+        db.query(func.count(Opportunity.id)).filter(Opportunity.deadline.isnot(None)).scalar() or 0
+    )
+    return {
+        "total": total,
+        "visa_friendly": visa_friendly,
+        "with_deadline": with_deadline,
+    }
 
 
 @router.get("/{opportunity_id}", response_model=OpportunityRead)
