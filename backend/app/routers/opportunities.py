@@ -24,6 +24,7 @@ def list_opportunities(
     deadline_after: Optional[date] = Query(None),
     search: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
+    include_expired: bool = Query(False),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
 ):
@@ -31,6 +32,8 @@ def list_opportunities(
 
     `visa_friendly` uses a keyword heuristic on `visa_eligibility`
     (international / CPT / OPT) since eligibility is free text.
+    Listings with a deadline in the past are hidden unless
+    `include_expired=true`.
     Results are ordered by soonest deadline first (nulls last), then newest.
     """
     query = db.query(Opportunity)
@@ -61,6 +64,13 @@ def list_opportunities(
         )
     if status:
         query = query.filter(Opportunity.status == status)
+    if not include_expired:
+        # Hide listings whose deadline has already passed; null deadlines
+        # (unknown/TBD) are always shown.
+        today = date.today()
+        query = query.filter(
+            (Opportunity.deadline.is_(None)) | (Opportunity.deadline >= today)
+        )
 
     query = query.order_by(nullslast(Opportunity.deadline.asc()), Opportunity.created_at.desc())
     return query.offset(skip).limit(limit).all()
