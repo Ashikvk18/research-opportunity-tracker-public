@@ -1,3 +1,5 @@
+"""Pydantic schemas for request validation and response serialization."""
+
 from datetime import date, datetime
 from typing import Optional
 
@@ -5,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 
 class OpportunityBase(BaseModel):
+    """Fields shared by create/read payloads. All optional except title/org/url."""
     title: str
     organization: str
     program_type: Optional[str] = None
@@ -22,10 +25,13 @@ class OpportunityBase(BaseModel):
 
 
 class OpportunityCreate(OpportunityBase):
+    """Payload for manually creating an opportunity via POST /opportunities."""
+
     pass
 
 
 class OpportunityUpdate(BaseModel):
+    """Partial update payload — every field is optional (PATCH semantics)."""
     title: Optional[str] = None
     organization: Optional[str] = None
     program_type: Optional[str] = None
@@ -43,6 +49,8 @@ class OpportunityUpdate(BaseModel):
 
 
 class OpportunityRead(OpportunityBase):
+    """Full opportunity as returned by the API, including server timestamps."""
+
     id: int
     first_seen: datetime
     last_seen: datetime
