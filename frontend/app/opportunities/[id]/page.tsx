@@ -1,3 +1,5 @@
+/** Server-rendered detail page for a single opportunity (route /opportunities/[id]). */
+
 import Link from 'next/link'
 import { fetchOpportunity } from '@/lib/api'
 
