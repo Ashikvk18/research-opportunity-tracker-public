@@ -18,6 +18,7 @@ class Opportunity(Base):
     funding = Column(String, nullable=True)
     visa_eligibility = Column(Text, nullable=True)
     housing = Column(String, nullable=True)
+    description = Column(Text, nullable=True)
     url = Column(String, unique=True, index=True, nullable=False)
     source = Column(String, nullable=True)
     status = Column(String, default="new")

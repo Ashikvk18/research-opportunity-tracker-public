@@ -15,6 +15,7 @@ class OpportunityBase(BaseModel):
     funding: Optional[str] = None
     visa_eligibility: Optional[str] = None
     housing: Optional[str] = None
+    description: Optional[str] = None
     url: str
     source: Optional[str] = None
     status: Optional[str] = "new"
@@ -35,6 +36,7 @@ class OpportunityUpdate(BaseModel):
     funding: Optional[str] = None
     visa_eligibility: Optional[str] = None
     housing: Optional[str] = None
+    description: Optional[str] = None
     url: Optional[str] = None
     source: Optional[str] = None
     status: Optional[str] = None
