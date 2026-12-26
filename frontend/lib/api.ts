@@ -57,3 +57,19 @@ export async function fetchOpportunity(id: number): Promise<Opportunity> {
   }
   return res.json()
 }
+
+export interface OpportunityStats {
+  total: number
+  visa_friendly: number
+  with_deadline: number
+}
+
+export async function fetchStats(): Promise<OpportunityStats> {
+  const res = await fetch(`${API_URL}/opportunities/stats/summary`, {
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    throw new Error('Failed to fetch stats')
+  }
+  return res.json()
+}
