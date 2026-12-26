@@ -1,3 +1,5 @@
+"""Scraper for a curated GitHub README listing research programs for international students."""
+
 import re
 from datetime import datetime
 from typing import Any, Optional
@@ -23,6 +25,7 @@ class GitHubIntlResearchScraper(BaseScraper):
     base_url = RAW_URL
 
     def scrape(self) -> list[dict[str, Any]]:
+        """Parse markdown tables in the README's Mentorship Programs section."""
         text = self.fetch(self.base_url)
         opportunities = []
         region = None
@@ -30,6 +33,8 @@ class GitHubIntlResearchScraper(BaseScraper):
 
         for line in text.splitlines():
             stripped = line.strip()
+            # Track which ### region (North America/Europe/Asia) we're inside;
+            # only parse table rows while inside Mentorship Programs.
             if stripped.startswith("## ") and not stripped.startswith("### "):
                 in_programs = stripped.startswith("## Mentorship Programs")
                 region = None
@@ -54,8 +59,12 @@ class GitHubIntlResearchScraper(BaseScraper):
         return opportunities
 
     def _parse_row(self, cells: list[str], region: Optional[str]) -> Optional[dict[str, Any]]:
+        """Convert one markdown table row (name | deadline | comment) to a dict."""
         name_cell, deadline_cell, comment_cell = cells[0], cells[1], cells[2]
 
+        # Prefer the markdown link in the program-name cell; fall back to a
+        # link inside the comment cell. Rows with no link are skipped because
+        # `url` is required and is the dedup key.
         link_match = re.search(r"\[([^\]]+)\]\(([^)]+)\)", name_cell)
         url = link_match.group(2) if link_match else None
         if not url:
@@ -65,6 +74,8 @@ class GitHubIntlResearchScraper(BaseScraper):
         if not url:
             return None
 
+        # Strip markdown link syntax, keeping only the visible text; some rows
+        # append a bare "Link" label which we trim.
         title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", name_cell)
         title = re.sub(r"\s+", " ", title).strip(" *")
         title = re.sub(r"\s+Link$", "", title).strip()
@@ -90,6 +101,7 @@ class GitHubIntlResearchScraper(BaseScraper):
         }
 
     def _parse_deadline(self, cell: str):
+        """Extract the first 'Month DD, YYYY' date from a deadline cell."""
         match = re.search(
             r"(" + "|".join(MONTHS) + r")\s+\d{1,2},?\s+\d{4}",
             cell,
