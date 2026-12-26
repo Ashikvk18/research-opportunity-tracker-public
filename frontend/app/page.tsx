@@ -102,6 +102,9 @@ export default function Home() {
           <span className="bg-blue-50 border border-blue-200 text-blue-800 rounded-full px-3 py-1">
             {stats.with_deadline} with deadlines
           </span>
+          <span className="bg-red-50 border border-red-200 text-red-800 rounded-full px-3 py-1">
+            {stats.expired} expired hidden
+          </span>
         </div>
       )}
 
