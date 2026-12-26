@@ -1,24 +1,54 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { fetchOpportunities, Opportunity, OpportunityFilters } from '@/lib/api'
+import {
+  fetchOpportunities,
+  fetchStats,
+  Opportunity,
+  OpportunityFilters,
+  OpportunityStats,
+} from '@/lib/api'
 import Filters from '@/components/Filters'
 import OpportunityCard from '@/components/OpportunityCard'
 
+const PAGE_SIZE = 50
+
 export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([])
+  const [stats, setStats] = useState<OpportunityStats | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<OpportunityFilters>({})
+  const [limit, setLimit] = useState(PAGE_SIZE)
 
   useEffect(() => {
     setLoading(true)
     setError(null)
-    fetchOpportunities(filters)
-      .then(setOpportunities)
+    setLimit(PAGE_SIZE)
+    Promise.all([
+      fetchOpportunities({ ...filters, limit: PAGE_SIZE }),
+      fetchStats(),
+    ])
+      .then(([opps, s]) => {
+        setOpportunities(opps)
+        setStats(s)
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [filters])
+
+  const loadMore = () => {
+    const newLimit = limit + PAGE_SIZE
+    setLoadingMore(true)
+    fetchOpportunities({ ...filters, limit: newLimit })
+      .then((opps) => {
+        setOpportunities(opps)
+        setLimit(newLimit)
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoadingMore(false))
+  }
 
   return (
     <main className="max-w-6xl mx-auto p-4">
@@ -26,6 +56,21 @@ export default function Home() {
       <p className="text-gray-600 mb-4">
         Real-time research opportunities for international CS students in the USA.
       </p>
+
+      {stats && (
+        <div className="mb-4 flex flex-wrap gap-3 text-sm">
+          <span className="bg-white border rounded-full px-3 py-1">
+            {stats.total} total
+          </span>
+          <span className="bg-green-50 border border-green-200 text-green-800 rounded-full px-3 py-1">
+            {stats.visa_friendly} visa-friendly
+          </span>
+          <span className="bg-blue-50 border border-blue-200 text-blue-800 rounded-full px-3 py-1">
+            {stats.with_deadline} with deadlines
+          </span>
+        </div>
+      )}
+
       <Filters onChange={setFilters} />
 
       {loading && <p className="mt-4 text-gray-600">Loading...</p>}
@@ -36,11 +81,24 @@ export default function Home() {
       )}
 
       {!loading && !error && opportunities.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {opportunities.map((opp) => (
-            <OpportunityCard key={opp.id} opp={opp} />
-          ))}
-        </div>
+        <>
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {opportunities.map((opp) => (
+              <OpportunityCard key={opp.id} opp={opp} />
+            ))}
+          </div>
+          {opportunities.length === limit && (
+            <div className="mt-6 text-center">
+              <button
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="bg-gray-800 text-white px-4 py-2 rounded text-sm hover:bg-gray-900 disabled:opacity-50"
+              >
+                {loadingMore ? 'Loading...' : 'Load more'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </main>
   )
