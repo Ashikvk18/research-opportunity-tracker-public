@@ -12,6 +12,7 @@ export interface Opportunity {
   funding?: string
   visa_eligibility?: string
   housing?: string
+  description?: string
   url: string
   source?: string
   status?: string
