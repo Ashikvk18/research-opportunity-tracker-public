@@ -69,6 +69,7 @@ export interface OpportunityStats {
   total: number
   visa_friendly: number
   with_deadline: number
+  expired: number
 }
 
 /** Fetch headline stats for the chips above the opportunities grid. */
